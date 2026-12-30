@@ -88,8 +88,22 @@ form {
     @apply flex flex-col gap-8 h-[560px] w-[350px] lg:w-[430px] xl:w-[490px] bg-white rounded-2xl p-4;
   }
 
+  @media (min-width: 1024px) {
+    .resumes-section {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      align-items: start;
+      justify-items: center;
+    }
+
+    .resume-card {
+      width: 100%;
+      max-width: 490px;
+    }
+  }
+
   .resume-card-header {
-    @apply flex flex-row gap-2 justify-between min-h-[110px] max-sm:flex-col items-center max-md:justify-center max-md:items-center;
+    @apply flex flex-row gap-2 justify-between items-start min-h-[110px] w-full;
   }
 
   .feedback-section {
