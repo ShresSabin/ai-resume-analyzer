@@ -71,8 +71,8 @@ const Upload = () => {
             await kv.set(`resume:${uuid}`, JSON.stringify(data));
             setStatusText('Analysis complete, redirecting...');
             console.log(data);
-            setTimeout(() => navigate('/'), 1000);
-            
+            setTimeout(() => navigate('/'), 1000); 
+            navigate(`/resume/${uuid}`);
 
 };
     return (
