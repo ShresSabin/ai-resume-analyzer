@@ -11,6 +11,7 @@ import type { Route } from "./+types/root";
 import "./app.css";
 import{usePuterStore} from "~/lib/puter";
 import { useEffect } from "react";
+import { useLocation } from "react-router";
 
 
 
@@ -29,10 +30,15 @@ export const links: Route.LinksFunction = () => [
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const{init} =usePuterStore();
+  const location = useLocation();
+  const needsPuter =
+    location.pathname === "/" ||
+    location.pathname === "/auth" ||
+    location.pathname === "/upload";
   
   useEffect(()=>{
-    init()
-  }, [init]);
+    if (needsPuter) init();
+  }, [init, needsPuter]);
 
 
 
@@ -44,8 +50,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <Meta />
         <Links />
       </head>
-      <body>
-        <script src="https://js.puter.com/v2/"></script>
+      <body suppressHydrationWarning>
+        {needsPuter && <script src="https://js.puter.com/v2/"></script>}
         {children}
         <ScrollRestoration />
         <Scripts />
