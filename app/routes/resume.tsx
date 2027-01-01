@@ -1,6 +1,9 @@
 import {useNavigate,useParams,Link} from 'react-router';
 import {useEffect, useState} from "react";
 import { usePuterStore } from "~/lib/puter";
+import Summary from "~/components/Summary";
+import ATS from "~/components/ATS";
+import Details from "~/components/details";
 
 export const meta = () => ([
     { title: "Resumind | Review"},
@@ -73,7 +76,7 @@ const resume = () => {
                     <h2 className="text-4xl !text-black font-bold">Resume Review</h2>
                     {feedback ?(
                         <div className="flex flex-col gap-8 animate-in duration-1000">
-                            <summary feedback={feedback}/>
+                            <Summary feedback={feedback}/>
                             <ATS score={feedback.ATS.score || 0} suggestions={feedback.ATS.tips || []}/>
                             <Details feedback={feedback}/>
                         </div>
@@ -83,7 +86,6 @@ const resume = () => {
                     )}
                 </section>
             </div>
-
         </main>
     
     )
