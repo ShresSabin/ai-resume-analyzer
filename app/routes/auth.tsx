@@ -1,8 +1,7 @@
 import{usePuterStore} from "~/lib/puter";
 import type {Route } from "./+types/auth";
 import { useEffect } from "react";
-import { useLocation } from "react-router";
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 
 export const meta = ({}: Route.MetaArgs) => [
     { title: "Resumind | Auth" },
@@ -12,13 +11,16 @@ export const meta = ({}: Route.MetaArgs) => [
 const Auth = () => {
     const{isLoading, auth}= usePuterStore();
     const location=useLocation();
-    const next=location.search.split('next=')[1];
+    const requestedNext = new URLSearchParams(location.search).get('next');
+    const next = requestedNext?.startsWith('/') && !requestedNext.startsWith('//')
+        ? requestedNext
+        : '/';
     const navigate= useNavigate();
     
     
     useEffect(() =>{
         if(auth.isAuthenticated) navigate(next);
-    }, [auth.isAuthenticated, next])
+    }, [auth.isAuthenticated, navigate, next])
     
     return(
         <main className="bg-[url('/images/bg-auth.svg')] bg-cover min-h-screen flex items-center justify-center">

@@ -5,9 +5,10 @@ import {formatSize} from "~/lib/utils";
 
 interface FileUploaderProps{
     onFileSelect?: (file: File | null)=>void;
+    error?: string;
 }
 
-const FileUploader = ({onFileSelect}: FileUploaderProps) => {
+const FileUploader = ({onFileSelect, error: externalError}: FileUploaderProps) => {
     const [mounted, setMounted] = useState(false);
     const [file, setFile] = useState<File | null>(null);
     const [error, setError] = useState<string | null>(null);
@@ -47,10 +48,11 @@ const FileUploader = ({onFileSelect}: FileUploaderProps) => {
     }, []);
 
     if (!mounted) return null;
+    const displayError = error || externalError;
     
     return (
     <div className="w-full gradient-border">
-        <div {...getRootProps()}>
+        <div {...getRootProps({id: 'Uploader'})}>
         <input {...getInputProps()} />
         <div className="space-y-4 cursor-pointer">
             <div className="mx-auto w-16 h-16 flex items-center justify-center">
@@ -84,8 +86,8 @@ const FileUploader = ({onFileSelect}: FileUploaderProps) => {
                     <p className="text-lg text-gray-500">PDF (max 20 MB)</p>
                 </div>
             )}
-            {error && (
-                <p role="alert" className="text-sm text-red-600">{error}</p>
+            {displayError && (
+                <p role="alert" className="text-sm text-red-600">{displayError}</p>
             )}
         </div>
     </div>

@@ -350,7 +350,7 @@
             ],
             },
         ],
-        { model: "claude-sonnet-4" }
+        { model: "anthropic/claude-sonnet-5-6" }
         ) as Promise<AIResponse | undefined>;
     };
 

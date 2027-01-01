@@ -34,7 +34,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const needsPuter =
     location.pathname === "/" ||
     location.pathname === "/auth" ||
-    location.pathname === "/upload";
+    location.pathname === "/upload" ||
+    location.pathname.startsWith("/resume/");
   
   useEffect(()=>{
     if (needsPuter) init();

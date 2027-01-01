@@ -19,11 +19,16 @@ const resume = () => {
     const navigate= useNavigate();
 
     useEffect(() =>{
-        if(!isLoading && !auth.isAuthenticated) navigate(`/auth?next=/resume${id}`);
-    }, [isLoading])
+        if(!isLoading && !auth.isAuthenticated) {
+            navigate(`/auth?next=${encodeURIComponent(`/resume/${id}`)}`);
+        }
+    }, [auth.isAuthenticated, id, isLoading, navigate])
 
 
     useEffect(()=>{
+        if (!auth.isAuthenticated || !id) return;
+        let resumeUrl: string | undefined;
+        let imageUrl: string | undefined;
         const loadResume=async()=>{
             const resume =await kv.get(`resume:${id}`);
                 if(!resume) return;
@@ -34,20 +39,22 @@ const resume = () => {
                 if(!resumeBlob) return;
 
                 const pdfBlob = new Blob([resumeBlob], {type: 'application/pdf'});
-                const resumeUrl=URL.createObjectURL(pdfBlob);
+                resumeUrl=URL.createObjectURL(pdfBlob);
                 setResumeURL(resumeUrl);
 
                 const imageBlob= await fs.read(data.imagePath);
                 if(!imageBlob) return;
-                const imageUrl=URL.createObjectURL(imageBlob);
+                imageUrl=URL.createObjectURL(imageBlob);
                 setImageURL(imageUrl);
 
                 setFeedback(data.feedback);
-                console.log({resumeUrl, imageUrl, feedback:data.feedback});
-
             }
             loadResume();
-    },[id])
+        return () => {
+            if (resumeUrl) URL.revokeObjectURL(resumeUrl);
+            if (imageUrl) URL.revokeObjectURL(imageUrl);
+        };
+    },[auth.isAuthenticated, fs, id, kv])
 
     return (
         <main className='pt-0'>
@@ -59,7 +66,7 @@ const resume = () => {
                 </Link>
             </nav>
             <div className="flex flex-row w-full max-lg:flex-col-reverse ">
-                <section className="feedback-section bg-[url('/image/bg-small.svg')] bg-cover h-[100vh] sticky top-0 items-center justify-center">
+                <section className="feedback-section bg-[url('/images/bg-small.svg')] bg-cover h-[100vh] sticky top-0 items-center justify-center">
                     {imageUrl && resumeUrl &&(
                         <div className="animate-in fade-in duration-1000 gradient-bordder max-sm:m-0 h-[90%] max-wxl:h-fit w-fit">
                             <a href={resumeUrl} target="_blank" rel="noopener noreferrer">
@@ -81,7 +88,7 @@ const resume = () => {
                             <Details feedback={feedback}/>
                         </div>
                     ):(
-                        <img src="/images/resume-sca-2.gif" className="w-full" />
+                        <img src="/images/resume-scan-2.gif" className="w-full" />
 
                     )}
                 </section>

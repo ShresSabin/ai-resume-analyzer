@@ -1,15 +1,9 @@
 import type { Route } from "./+types/home";
+import { useEffect, useState } from "react";
 import Navbar from "~/components/Navbar";
-import { resumes } from "../../constants";
 import ResumeCard from "~/components/ResumeCard";
-import { useEffect } from "react";
 import { useNavigate } from "react-router";
 import{usePuterStore} from "~/lib/puter";
-
-
-
-
-
 
 
 export function meta({}: Route.MetaArgs) {
@@ -20,13 +14,85 @@ export function meta({}: Route.MetaArgs) {
 }
 
 export default function Home() {
-  const{auth}= usePuterStore();
-      const navigate= useNavigate();
+  const { auth, isLoading, kv } = usePuterStore();
+  const navigate = useNavigate();
+  const [resumes, setResumes] = useState<Resume[]>([]);
+  const [isLoadingResumes, setIsLoadingResumes] = useState(true);
+
+  useEffect(() => {
+    if (!isLoading && !auth.isAuthenticated) {
+      navigate('/auth?next=/');
+      return;
+    }
+
+    if (!auth.isAuthenticated) return;
+
+    const loadResumes = async () => {
+      setIsLoadingResumes(true);
+      const items = await kv.list('resume:*', true);
+      const loadedResumes: Resume[] = [];
+
+      if (items) {
+        for (const item of items) {
+          let value: string | undefined;
+          let key: string | undefined;
+
+          if (typeof item === 'string') {
+            value = item;
+          } else {
+            key = item.key;
+            value = item.value;
+          }
+
+          try {
+            const parsed = JSON.parse(value);
+            if (!parsed || !parsed.feedback || typeof parsed.feedback !== 'object') continue;
+            const resumeId = parsed.id || key?.replace('resume:', '');
+            if (!resumeId) continue;
+
+            loadedResumes.push({
+              id: resumeId,
+              companyName: parsed.companyName,
+              jobTitle: parsed.jobTitle,
+              imagePath: parsed.imagePath,
+              resumePath: parsed.resumePath,
+              feedback: parsed.feedback,
+            });
+          } catch {
+            if (key) {
+              const storedValue = await kv.get(key);
+              if (!storedValue) continue;
+
+              try {
+                const parsed = JSON.parse(storedValue);
+                if (!parsed || !parsed.feedback || typeof parsed.feedback !== 'object') continue;
+                const resumeId = parsed.id || key.replace('resume:', '');
+                if (!resumeId) continue;
+
+                loadedResumes.push({
+                  id: resumeId,
+                  companyName: parsed.companyName,
+                  jobTitle: parsed.jobTitle,
+                  imagePath: parsed.imagePath,
+                  resumePath: parsed.resumePath,
+                  feedback: parsed.feedback,
+                });
+              } catch {
+                continue;
+              }
+            }
+          }
+        }
+      }
+
+      setResumes(loadedResumes);
+      setIsLoadingResumes(false);
+    };
+
+    loadResumes();
+  }, [auth.isAuthenticated, isLoading, kv, navigate]);
 
       
-      useEffect(() =>{
-          if(!auth.isAuthenticated) navigate('/auth?next=/');
-      }, [auth.isAuthenticated])
   
   return <main className="bg-[url('/images/bg-main.svg')] bg-cover">
     <Navbar/>
@@ -37,12 +103,16 @@ export default function Home() {
         <h2>Review your submissions and check AI-powered Feedback.</h2>
       </div>
 
-    {resumes.length > 0 && (
+    {isLoadingResumes ? (
+      <h2>Loading your resumes...</h2>
+    ) : resumes.length > 0 ? (
       <div className="resumes-section">
-    {resumes.map((resume) => (
-      <ResumeCard key={resume.id} resume={resume}/>
-    ))}
+        {resumes.map((resume) => (
+          <ResumeCard key={resume.id} resume={resume}/>
+        ))}
       </div>
+    ) : (
+      <h2>No resumes uploaded yet.</h2>
     )}
   </section>
   </main>
