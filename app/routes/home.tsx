@@ -14,10 +14,12 @@ export function meta({}: Route.MetaArgs) {
 }
 
 export default function Home() {
-  const { auth, isLoading, kv } = usePuterStore();
+  const { auth, isLoading, fs, kv } = usePuterStore();
   const navigate = useNavigate();
   const [resumes, setResumes] = useState<Resume[]>([]);
   const [isLoadingResumes, setIsLoadingResumes] = useState(true);
+  const [isClearing, setIsClearing] = useState(false);
+  const [clearStatus, setClearStatus] = useState("");
 
   useEffect(() => {
     if (!isLoading && !auth.isAuthenticated) {
@@ -92,7 +94,101 @@ export default function Home() {
     loadResumes();
   }, [auth.isAuthenticated, isLoading, kv, navigate]);
 
-      
+  const clearMyData = async () => {
+    if (!window.confirm("Delete all resume records, PDF files, and preview images from your Puter account?")) {
+      return;
+    }
+
+    setIsClearing(true);
+    setClearStatus("");
+    const failures: string[] = [];
+    let deletedRecords = 0;
+
+    try {
+      const keys = await kv.list("resume:*", false);
+      if (!keys) throw new Error("Could not list your resume records.");
+
+      for (const key of keys) {
+        if (typeof key !== "string") {
+          failures.push("A resume record key had an unexpected format.");
+          continue;
+        }
+
+        let storedValue: string | null | undefined = undefined;
+        try {
+          storedValue = await kv.get(key);
+        } catch {
+          failures.push(`Could not read resume record: ${key}`);
+        }
+        if (storedValue) {
+          try {
+            const parsed = JSON.parse(storedValue) as {
+              resumePath?: unknown;
+              imagePath?: unknown;
+            };
+            const paths = [parsed.resumePath, parsed.imagePath].filter(
+              (path): path is string => typeof path === "string"
+            );
+
+            for (const path of paths) {
+              try {
+                await fs.delete(path);
+              } catch {
+                const fileName = path.split("/").pop();
+                try {
+                  if (!fileName) throw new Error("Missing file name.");
+                  await fs.delete(`./${fileName}`);
+                } catch {
+                  failures.push(`Could not delete file: ${path}`);
+                }
+              }
+            }
+          } catch {
+            failures.push(`Could not read resume record: ${key}`);
+          }
+        }
+
+        try {
+          await kv.delete(key);
+          deletedRecords += 1;
+        } catch {
+          failures.push(`Could not delete resume record: ${key}`);
+        }
+      }
+
+      let appFiles;
+      try {
+        appFiles = await fs.readDir("./");
+      } catch {
+        failures.push("Could not list app files.");
+      }
+
+      for (const item of appFiles ?? []) {
+        if (/^cv(?: \(\d+\))?\.(pdf|png)$/i.test(item.name)) {
+          try {
+            await fs.delete(`./${item.name}`);
+          } catch {
+            failures.push(`Could not delete file: ${item.name}`);
+          }
+        }
+      }
+
+      setResumes([]);
+      setClearStatus(
+        failures.length
+          ? `Deleted ${deletedRecords} resume record(s), but ${failures.length} item(s) could not be removed: ${failures.join(" ")}`
+          : `Deleted ${deletedRecords} resume record(s) and their uploaded files.`
+      );
+    } catch (error) {
+      setClearStatus(
+        error instanceof Error
+          ? `Clear failed: ${error.message}`
+          : "Clear failed: An unknown error occurred."
+      );
+    } finally {
+      setIsClearing(false);
+    }
+  };
   
   return <main className="bg-[url('/images/bg-main.svg')] bg-cover">
     <Navbar/>
@@ -113,6 +209,19 @@ export default function Home() {
       </div>
     ) : (
       <h2>No resumes uploaded yet.</h2>
+    )}
+    {auth.isAuthenticated && (
+      <div className="flex flex-col items-center gap-3 mt-8">
+        <button
+          className="primary-button"
+          type="button"
+          onClick={clearMyData}
+          disabled={isClearing}
+        >
+          {isClearing ? "Clearing your data..." : "Clear My Data"}
+        </button>
+        {clearStatus && <p role="status">{clearStatus}</p>}
+      </div>
     )}
   </section>
   </main>
